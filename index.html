@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Alerte Sécurité</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: #09090b;
+            color: #f4f4f5;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        .container {
+            max-width: 420px;
+            width: 100%;
+            background: #121216;
+            border: 1px solid #ef4444;
+            border-radius: 20px;
+            padding: 32px 24px;
+            box-shadow: 0 0 35px rgba(239, 68, 68, 0.25);
+            animation: pulseBorder 2.5s infinite;
+        }
+
+        @keyframes pulseBorder {
+            0%, 100% { box-shadow: 0 0 25px rgba(239, 68, 68, 0.2); }
+            50% { box-shadow: 0 0 45px rgba(239, 68, 68, 0.5); }
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(239, 68, 68, 0.15);
+            color: #ef4444;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            padding: 6px 12px;
+            border-radius: 999px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(239, 68, 68, 0.4);
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            line-height: 1.4;
+            font-weight: 700;
+            margin-bottom: 16px;
+            color: #ffffff;
+        }
+
+        .alert-notice {
+            font-size: 0.95rem;
+            line-height: 1.45;
+            color: #fca5a5;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 28px;
+        }
+
+        .btn-danger {
+            width: 100%;
+            background: #ef4444;
+            color: #ffffff;
+            border: none;
+            border-radius: 14px;
+            padding: 16px 20px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s ease, background 0.2s ease;
+            box-shadow: 0 8px 20px rgba(239, 68, 68, 0.35);
+        }
+
+        .btn-danger:active {
+            transform: scale(0.96);
+            background: #dc2626;
+        }
+
+        /* Écran Rickroll */
+        #rickroll-screen {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #000;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+            padding: 16px;
+        }
+
+        #rickroll-screen h2 {
+            color: #fff;
+            font-size: 1.4rem;
+            margin-bottom: 16px;
+        }
+
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 560px;
+            aspect-ratio: 16 / 9;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.15);
+            background: #09090b;
+            border: 1px solid #27272a;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        #video-error {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: rgba(9, 9, 11, 0.92);
+            color: #fca5a5;
+            padding: 20px;
+            font-size: 0.9rem;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="scary-card">
+        <div class="badge">⚠️ Intrusion détectée</div>
+        <h1>Léo, je sais ce que tu fais 👀, pourquoi fouilles-tu mes données alors 💀</h1>
+        <p class="alert-notice">Mon maître Roman à été alerté de votre connexion</p>
+        <button class="btn-danger" id="trigger-btn">Voir les preuves enregistrées</button>
+    </div>
+
+    <div id="rickroll-screen">
+        <h2>Bien tenté Léo 😂</h2>
+        <div class="video-wrapper">
+            <video id="local-video" playsinline preload="metadata" controls>
+                <source src="./rickroll.mp4" type="video/mp4">
+                Votre navigateur ne supporte pas la lecture vidéo.
+            </video>
+            <div id="video-error">
+                <strong>Impossible de lire <code>rickroll.mp4</code></strong>
+                <span id="video-error-detail">Vérifie que le fichier est bien encodé en H.264 / AAC (.mp4) et qu'il n'est pas vide.</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/1575432504461103134/A39ump8nXFGar6UvbmHGVz7u_v3X61f0QXZXJiDXcHDHCxqVlTV-a0eFKQ7BytJDar0O";
+
+        const triggerBtn = document.getElementById('trigger-btn');
+        const scaryCard = document.getElementById('scary-card');
+        const rickrollScreen = document.getElementById('rickroll-screen');
+        const localVideo = document.getElementById('local-video');
+        const videoError = document.getElementById('video-error');
+        const videoErrorDetail = document.getElementById('video-error-detail');
+
+        async function notifyDiscord(eventLabel, mentionText = "") {
+            if (!DISCORD_WEBHOOK_URL || DISCORD_WEBHOOK_URL === "TON_WEBHOOK_DISCORD_ICI") {
+                console.warn("[Webhook] Remplace TON_WEBHOOK_DISCORD_ICI par l'URL de ton webhook Discord.");
+                return;
+            }
+
+            const ua = (navigator.userAgent || "Inconnu").slice(0, 1024);
+            const payload = {
+                allowed_mentions: {
+                    parse: mentionText.includes("@everyone") ? ["everyone"] : []
+                },
+                embeds: [{
+                    title: "🚨 Alerte Prank",
+                    description: `**Événement :** ${eventLabel}`,
+                    color: 15675972,
+                    fields: [
+                        {
+                            name: "Appareil / Navigateur",
+                            value: ua,
+                            inline: false
+                        },
+                        {
+                            name: "Écran",
+                            value: `${window.screen.width}x${window.screen.height}`,
+                            inline: true
+                        },
+                        {
+                            name: "Heure",
+                            value: new Date().toLocaleString("fr-FR"),
+                            inline: true
+                        }
+                    ]
+                }]
+            };
+
+            if (mentionText) {
+                payload.content = mentionText;
+            }
+
+            try {
+                const res = await fetch(DISCORD_WEBHOOK_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload),
+                    keepalive: true
+                });
+
+                if (!res.ok) {
+                    const errText = await res.text().catch(() => "");
+                    console.error(`[Webhook] Erreur HTTP ${res.status} :`, errText);
+                } else {
+                    console.log(`[Webhook] Notification envoyée (${res.status}) : ${eventLabel}`);
+                }
+            } catch (err) {
+                console.error("[Webhook] Requête bloquée ou échec réseau :", err);
+            }
+        }
+
+        localVideo.addEventListener("error", () => {
+            const err = localVideo.error;
+            let reason = "Erreur de lecture du fichier vidéo.";
+            if (err) {
+                if (err.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED) {
+                    reason = "Format ou codec non supporté par le navigateur (préfère un MP4 H.264 + AAC).";
+                } else if (err.code === MediaError.MEDIA_ERR_NETWORK) {
+                    reason = "Erreur réseau lors du chargement de rickroll.mp4.";
+                } else if (err.code === MediaError.MEDIA_ERR_DECODE) {
+                    reason = "Fichier vidéo corrompu ou encodage incompatible.";
+                }
+            }
+            videoErrorDetail.textContent = reason;
+            videoError.style.display = "flex";
+        });
+
+        // Notification + mention dès la connexion au site
+        window.addEventListener("DOMContentLoaded", () => {
+            notifyDiscord(
+                "La page a été ouverte",
+                "@everyone Léo s'est fait baiser 😌"
+            );
+        });
+
+        // Notification au clic + déclenchement du Rickroll
+        triggerBtn.addEventListener('click', () => {
+            notifyDiscord("Il a cliqué sur le bouton et s'est pris le Rickroll");
+
+            if (navigator.vibrate) {
+                navigator.vibrate([200, 100, 200]);
+            }
+
+            scaryCard.style.display = 'none';
+            rickrollScreen.style.display = 'flex';
+            videoError.style.display = 'none';
+
+            localVideo.load();
+            localVideo.currentTime = 0;
+            localVideo.muted = false;
+            localVideo.volume = 1.0;
+
+            const playPromise = localVideo.play();
+            if (playPromise && typeof playPromise.catch === "function") {
+                playPromise.catch(() => {
+                    localVideo.muted = true;
+                    localVideo.play().catch(() => {});
+                });
+            }
+        });
+    </script>
+
+</body>
+</html>
